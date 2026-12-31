@@ -54,10 +54,10 @@
         <label>Bağlantı (klavye modu)<select data-reader="link"></select></label>
         <label>Okuma biçimi<select data-reader="end"></select></label>
         <label>Ortalama tuş aralığı<select data-reader="gap"><option value="35">35 ms · Hızlı</option><option value="55">55 ms · Normal</option><option value="90">90 ms · Yavaş</option><option value="135">135 ms · Çok yavaş</option></select></label>
-        <label>En kısa barkod<input type="number" min="2" max="64" data-reader="min"></label>
+        <label>En az karakter<input type="number" min="2" max="64" data-reader="min"></label>
       </div>
       <div class="gr-actions"><button type="button" data-reader="save">Kaydet ve kullan</button><button type="button" data-reader="cancel">Vazgeç</button><button type="button" data-reader="remove">Cihazı sil</button></div>
-      <div class="gr-test"><b>Okuma testi</b><p>Önce ayarları kaydet. Bu bölümü açık tutup barkodu okut. Test sırasında ürün eklenmez ve stok değişmez.</p>
+      <div class="gr-test"><b>Okuma testi</b><p>En az karakter, kısa kodları eler. Uzun kodlar kesilmez. Önce ayarları kaydet. Bu bölümü açık tutup barkodu okut. Test sırasında ürün eklenmez ve stok değişmez.</p>
         <output data-reader="result" aria-live="polite">Okutma bekleniyor…</output></div>
       <p>Cihazı bilgisayara veya telefona klavye (HID) olarak bağla. Profil bu uygulamada ve tarayıcıda saklanır. Aynı anda bir profil kullanılır. Normal tarama için yazı alanından çık.</p>
       </div></details>`;
@@ -102,19 +102,33 @@
       if(config.list.length<2||!editing||!await ask('Cihazı sil',active().name+' bu tarayıcıdan kaldırılsın mı?','Sil')||id!==editing)return;
       const list=config.list.filter(p=>p.id!==editing);save({...config,list,id:list[0].id});
     };
-    let manual=false,buffer='',begin=0,prev=0,armed=false,target=null,maxGap=0,overflow=false;
-    function reset(){clearTimeout(timer);buffer='';begin=prev=maxGap=0;armed=overflow=manual=false;target=null;}
+    let paused=false,lastKey='',snapshot='',manual=false,buffer='',begin=0,prev=0,armed=false,target=null,maxGap=0,overflow=false;
+    function reset(){clearTimeout(timer);paused=false;lastKey='';snapshot='';buffer='';begin=prev=maxGap=0;armed=overflow=manual=false;target=null;}
     function stop(e){e.preventDefault();e.stopImmediatePropagation();}
+    function quarantine(e,msg){
+      if(e)stop(e);
+      if(!paused){
+        if(target?.matches?.('input,textarea')&&target.ownerDocument===document){
+          target.value=snapshot;target.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+        if(openTest())result(msg+' · Okuma reddedildi.');else notice(msg+' Okuma iptal edildi. Yeniden okut.');
+      }
+      reset();paused=true;timer=setTimeout(reset,1600);
+    }
     function finalize(end,e){
+      if(end==='idle' && lastKey && !manual)return quarantine(null,'Son tuş bırakılmadı.');
+      if(!testingGuard())return reset();
+      function testingGuard(){return !document.hidden && allowed();}
       const p=active(),code=buffer,startTarget=target;
       const mean=(prev-begin)/Math.max(1,code.length-1);
       // Allow one delayed key during rendering. Never discard the prefix just
       // because a single key was slow, as the tail could be a different SKU.
-      const fast=armed || (maxGap<=Math.max(260,p.gap*3) && mean<=p.gap);
+      const fast=armed || (maxGap<=1400 && (mean<=p.gap || (code.length>=4 && maxGap>=p.gap*2 && (prev-begin-maxGap)/(code.length-2)<=p.gap)));
       const matches=(p.end==='auto'||p.end==='F9')?['Enter','Tab'].includes(end):p.end===end;
       const validBurst=!overflow && code.length>=p.min && fast;
       const testing=openTest();
       const typed=startTarget?.matches?.('input,textarea');
+      if(typed&&overflow&&!testing){if(e)stop(e);quarantine(null,'Barkod çok uzun.');return;}
       if(typed && !armed && !testing && (!validBurst || manual)) {reset();return;}
       const consume=!!code && (fast || overflow || code.length>=p.min || armed || testing);
       if(e && consume){stop(e);lastTerm=e.timeStamp;}
@@ -139,7 +153,7 @@
       if(document.querySelector('dialog.gr-ask[open]') && (k==='Enter' || k==='Tab') && buffer) {
         stop(e);reset();lastTerm=now;return;
       }
-      if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.repeat){reset();return;}
+      if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing){reset();return;}
       if(k==='Shift'||k==='CapsLock')return;
       if(t?.matches?.('input[type=password], [autocomplete="one-time-code"], [data-sensitive]')){reset();return;}
       if(!config.on&&!testing){reset();return;}
@@ -147,27 +161,38 @@
       if(p.end==='F9' && k==='F9'){
         reset();stop(e);armed=true;timer=setTimeout(reset,1800);return;
       }
-      if(!armed && p.end==='F9' && !testing)return;
+
       const writing=t?.matches?.('input:not([type=button]):not([type=checkbox]):not([type=radio]), textarea, select')||t?.isContentEditable;
       if(!armed && writing && (t.ownerDocument!==document || !inputs.includes(t.id))){reset();return;}
+      if(paused){
+        if(['Escape','Enter','Tab'].includes(k)){stop(e);lastTerm=now;reset();return;}
+        if(k.length===1){quarantine(e,'');return;}
+        reset();return;
+      }
+      if(e.repeat && (k==='Enter'||k==='Tab')){stop(e);reset();return;}
+      if(e.repeat&&k.length===1&&(!writing||inputs.includes(t.id)))return quarantine(e,'Tuş tekrarı algılandı.');
+      if(!armed && p.end==='F9' && !testing)return;
       if(k==='Enter'||k==='Tab'){
-        if(buffer && now-prev<Math.max(420,p.gap*4))finalize(k,e);
+        if(buffer && now-prev<2200)finalize(k,e);
         else reset();
         return;
       }
       if(k.length!==1 || /[\u0000-\u001f\u007f]/.test(k)){reset();return;}
       // Closing a dialog often moves focus from its close button to the page
       // between digits. A focus change within one document must not cut the code.
-      if(buffer && (t?.ownerDocument!==target?.ownerDocument || now-prev>Math.max(420,p.gap*4))){reset();if(p.end==='F9'&&!testing)return;}
+      if(buffer && (t?.ownerDocument!==target?.ownerDocument || now-prev>2200)){reset();if(p.end==='F9'&&!testing)return;}
       if(armed || testing || (!writing && k===' ' && buffer))stop(e);
       if(!buffer){
-        target=t;begin=now;
+        target=t;begin=now;snapshot=writing?t.value||'':'';
         manual=!!(writing && t.value && !armed && t.id==='kcCode' && t.selectionEnd-t.selectionStart!==t.value.length);
       } else maxGap=Math.max(maxGap,now-prev);
       if(buffer.length<128)buffer+=k;else overflow=true;
+      if(/(.)\1{19}$/u.test(buffer))return quarantine(e,'Olağandışı karakter tekrarı.');
+      lastKey=e.code||k;
       prev=now;clearTimeout(timer);
-      if(p.end==='idle'||testing) timer=setTimeout(()=>finalize('idle'),Math.max(280,p.gap*3));
-      else timer=setTimeout(reset,Math.max(440,p.gap*4+20));
+      if(p.end==='idle')timer=setTimeout(()=>finalize('idle'),1100);
+      else if(testing)timer=setTimeout(()=>finalize('idle'),2100);
+      else timer=setTimeout(reset,2200);
     }
     const bound=new WeakSet();
     function attach(win){
@@ -175,6 +200,7 @@
         if(!win || bound.has(win.document))return;
         bound.add(win.document);
         win.addEventListener('keydown',handle,true);
+        win.addEventListener('keyup',e=>{if(e.isTrusted&&(e.code||e.key)===lastKey)lastKey='';},true);
         win.addEventListener('pointerdown',reset,true);
         win.addEventListener('blur',reset);
         win.document.addEventListener('visibilitychange',reset);

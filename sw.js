@@ -1,5 +1,5 @@
-const CACHE_NAME = "kasaflow-migration-test-v2-3-22";
-const SHELL_ASSETS = ["./reader.js?v=2.3.22","./reader.css?v=2.3.22","./cart.css?v=2.3.22","./cart.js?v=2.3.22","/", "/index.html", "/style.css?v=2.3.22", "/cashier-themes.css?v=2.3.22", "/hub-sso.js?v=2.3.22", "/app-migration-v2.3.js?v=2.3.22", "/payroll-reminder.js?v=2.3.22", "/manifest.webmanifest", "/logo.png", "/icons/icon-192.png", "/icons/icon-512.png", "/modules/kasaflow-module.html?v=2.3.22"];
+const CACHE_NAME = "kasaflow-migration-test-v2-3-23";
+const SHELL_ASSETS = ["./reader.js?v=2.3.23","./reader.css?v=2.3.23","./cart.css?v=2.3.23","./cart.js?v=2.3.23","/", "/index.html", "/style.css?v=2.3.23", "/cashier-themes.css?v=2.3.23", "/hub-sso.js?v=2.3.23", "/app-migration-v2.3.js?v=2.3.23", "/payroll-reminder.js?v=2.3.23", "/manifest.webmanifest", "/logo.png", "/icons/icon-192.png", "/icons/icon-512.png", "/modules/kasaflow-module.html?v=2.3.23"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", event => {

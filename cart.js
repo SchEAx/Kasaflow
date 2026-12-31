@@ -176,7 +176,7 @@
     wake();
     if(!canWrite()){status(s.pending?pendingText():'Onay devam ediyor.','error');return;}
     const code=String(raw).trim().replace(/\s+/g,'');
-    if(!code || code.length>128){status('Barkodu kontrol et.','error');return;}
+    if(!code || code.length>128 || /(.)\1{19}/u.test(code)){status('Barkodu kontrol et.','error');return;}
     if(s.queue.length>=100){status('Okuma sırası doldu. Bekleyip tekrar okut.','error');return;}
     $('Code').value='';$('Code').blur();view.scrollTop=0;
     s.queue.push({code,force});
@@ -263,7 +263,7 @@
   $('Reserve').onclick=reserve;
   $('Refresh').onclick=refresh;
   const reader=GarageReader.mount({
-    host:'kasaReader',frame,allowed:logged,inputs:['kcCode'],notice:showToast,
+    host:'kasaReader',frame,allowed:logged,inputs:['kcCode'],notice:msg=>activeView===key?status(msg,'error'):showToast(msg),
     onRead:code=>enqueue(code)
   });
   $('Device').onclick=()=>{if(canOpenView('ayarlar')){openView('ayarlar');reader.open();}};
