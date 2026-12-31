@@ -8,11 +8,13 @@
   <script>document.documentElement.dataset.kasaTheme = localStorage.getItem("kasaflow_theme") || "pembe-seker";</script>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/logo.png" />
-  <link rel="stylesheet" href="/cashier-themes.css?v=2.3.21" />
-  <link rel="stylesheet" href="/style.css?v=2.3.21" />
+  <link rel="stylesheet" href="/cashier-themes.css?v=2.3.22" />
+  <link rel="stylesheet" href="/style.css?v=2.3.22" />
+  <link rel="stylesheet" href="./reader.css?v=2.3.22">
+  <link rel="stylesheet" href="./cart.css?v=2.3.22">
 </head>
 <body>
-  <div style="position:fixed;left:10px;bottom:10px;z-index:999999;background:#111827;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 10px;font:800 10px Arial;letter-spacing:.04em;pointer-events:none">MIGRATION TEST · PostgreSQL/JWT</div>
+  <div id="kfMigrationTag" style="position:fixed;left:10px;bottom:10px;z-index:999999;background:#111827;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 10px;font:800 10px Arial;letter-spacing:.04em;pointer-events:none">MIGRATION TEST · PostgreSQL/JWT</div>
   <div id="globalLoginOverlay" class="global-login-overlay">
     <form id="globalLoginForm" class="global-login-card">
       <div class="login-sparkles" aria-hidden="true">✦ ♡ ✦</div>
@@ -36,6 +38,7 @@
 
       <nav class="module-nav" aria-label="KasaFlow bölümleri">
         <button class="module-button active" data-view="hizli-kayit"><span>⚡</span><b>Hızlı Kayıt</b></button>
+        <button class="module-button" data-view="barkod-sepeti"><span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 4h3l3 12h11l3-9H6m4 2v4m3-4v4m4-4v4"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span><b>Barkod Sepeti</b><i id="kcBadge" hidden></i></button>
         <button class="module-button" data-view="detayli-kayit"><span>📝</span><b>Detaylı Kayıt</b></button>
         <button class="module-button" data-view="kayitlar"><span>📋</span><b>Kayıtlar</b></button>
         <button class="module-button" data-view="montaj-kontrol"><span>🔧</span><b>Montaj Kontrol</b></button>
@@ -47,7 +50,7 @@
         <button class="module-button" data-view="ayarlar"><span>🎨</span><b>Ayarlar</b></button>
       </nav>
 
-      <div class="sidebar-footer"><span id="appVersionLabel">KasaFlow Migration 2.3.21</span><small>Garage İstanbul · SchEAx & GPT</small></div>
+      <div class="sidebar-footer"><span id="appVersionLabel">KasaFlow Migration 2.3.22</span><small>Garage İstanbul · SchEAx & GPT</small></div>
     </aside>
 
     <main class="workspace">
@@ -79,7 +82,41 @@
         <div id="customerSurveyPanel"><div class="survey-empty">Anket cevapları yükleniyor…</div></div>
       </section>
 
+      <section id="cartView" class="hidden kc" aria-label="Barkod sepeti">
+        <div class="kc-col">
+          <section class="kc-scan kc-panel">
+            <div class="kc-head"><div><small class="kc-label">GARAGEFLOW STOK</small><h2>Ürün okut</h2></div>
+              <button type="button" id="kcDevice" class="kc-chip" title="Okuyucu ayarları">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7V4h4m10 0h4v3M3 17v3h4m10 0h4v-3M6 9v6m3-6v6m3-6v6m4-6v6m2-6v6"/></svg><span id="kcDeviceName"></span>
+              </button>
+            </div>
+            <form id="kcForm" autocomplete="off">
+              <input id="kcCode" maxlength="128" type="text" spellcheck="false" placeholder="Barkodu okut veya yaz" aria-label="Barkod numarası" autocomplete="off">
+              <button type="submit" class="kc-primary">＋ Ekle</button>
+            </form>
+            <div role="status" id="kcMsg" aria-live="polite"></div>
+            <div id="kcPicker" hidden></div>
+          </section>
+          <section class="kc-panel kc-lines">
+            <div class="kc-head"><h2>Sepetim <span id="kcCount"></span></h2><button type="button" id="kcClear">Sepeti boşalt</button></div>
+            <div id="kcRows"></div>
+          </section>
+        </div>
+        <aside class="kc-panel kc-summary" aria-label="Sepet özeti">
+          <small class="kc-label">REZERVASYON</small>
+          <h2>Sepet özeti</h2>
+          <div class="kc-total-line"><span>Ürün satırı</span><b id="kcLineCount">0</b></div>
+          <div class="kc-total-line"><span>Toplam adet</span><b id="kcUnits">0</b></div>
+          <div class="kc-total"><span id="kcTotalLabel">Toplam</span><strong id="kcTotal">₺0,00</strong></div>
+          <div id="kcWarn" hidden></div>
+          <p>Onayladığında ürünler GarageFlow’da ayrılır. Stoktan çıkışı yönetici <b>Rezerveler</b> ekranından tamamlar.</p>
+          <button type="button" id="kcReserve" class="kc-primary">Onayla ve rezerve et</button>
+          <button type="button" id="kcRefresh">Fiyat ve stok yenile</button>
+        </aside>
+      </section>
+
       <section id="settingsView" class="settings-view hidden">
+        <div id="kasaReader"></div>
         <section id="staffManagementPanel" class="staff-management-panel hidden">
           <div class="staff-management-header">
             <div><p class="eyebrow">PERSONEL & MODÜL YETKİLERİ</p><h2>Personel Kayıt Merkezi</h2><p>Yeni giriş hesabı oluştur; her personele görebileceği KasaFlow sekmelerini ayrı ayrı ver.</p></div>
@@ -108,8 +145,10 @@
   </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="/payroll-reminder.js?v=2.3.21"></script>
-  <script src="/hub-sso.js?v=2.3.21"></script>
-  <script src="/app-migration-v2.3.js?v=2.3.21"></script>
+  <script src="/payroll-reminder.js?v=2.3.22"></script>
+  <script src="/hub-sso.js?v=2.3.22"></script>
+  <script src="/app-migration-v2.3.js?v=2.3.22"></script>
+  <script src="./reader.js?v=2.3.22"></script>
+  <script src="./cart.js?v=2.3.22"></script>
 </body>
 </html>

@@ -1,0 +1,58 @@
+/* KasaFlow barcode cart. Match all existing cashier themes. */
+@media(min-width:851px){.sidebar .module-nav{overflow-y:auto;scrollbar-width:thin;min-height:0}.sidebar .module-button{flex-shrink:0}}
+#kcBadge{color:inherit;font-weight:800;font-style:normal;border-radius:16px;padding:2px 7px;font-size:12px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.kc{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,30%);gap:18px;align-items:start;overflow:auto;padding:20px 20px 52px;min-height:0;flex:1;font-size:14px;line-height:1.45;color:var(--text);scroll-padding:16px}
+.kc *{min-width:0;overflow-wrap:anywhere}
+.kc [hidden]{display:none!important}
+.kc .kc-col{display:grid;gap:18px}
+.kc h2{font-size:20px;letter-spacing:-.5px;line-height:1.25;margin:3px 0;font-weight:820}
+.kc .kc-label{font-size:11px;letter-spacing:1.6px;font-weight:850;color:var(--accent)}
+.kc .kc-panel{border:1px solid var(--line);background:var(--panel);border-radius:21px;padding:20px;box-shadow:0 10px 35px #0001}
+.kc .kc-scan{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 9%,var(--panel)),var(--panel))}
+.kc .kc-head,.kc .kc-total-line,.kc .kc-product,.kc .kc-controls,.kc .kc-step,.kc .kc-choice,.kc .kc-chip,.kc form{display:flex;align-items:center;justify-content:space-between;gap:11px}
+.kc .kc-head{flex-wrap:wrap}
+.kc form{margin-top:16px}
+.kc input,.kc button{border:1px solid var(--line);color:var(--text);font:inherit;border-radius:12px;padding:11px 14px}
+.kc input{background:var(--bg);min-height:44px;flex:1;width:100%;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.kc input:focus,.kc button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kc button{background:var(--panel2);cursor:pointer;font-weight:750;transition:filter .14s,background .14s}
+.kc button:enabled:hover{filter:brightness(1.14);border-color:var(--accent)}
+.kc button:disabled{cursor:default;opacity:.47}
+.kc .kc-primary{background:linear-gradient(110deg,var(--accent),var(--accent2));color:var(--accent-ink);border:0;min-height:46px;padding:11px 21px;font-weight:850}
+.kc .kc-chip{max-width:min(290px,100%);padding:7px 10px;border-radius:10px;color:var(--success);gap:7px;font-size:12px;background:color-mix(in srgb,var(--success) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--success) 30%,transparent)}
+.kc .kc-chip svg{flex-shrink:0}
+.kc .kc-chip.off{color:var(--muted)}
+.kc .kc-chip:disabled{opacity:1}
+#kcMsg{color:var(--muted);margin-top:12px;font-size:13px}
+#kcMsg[data-level=ok]{color:var(--success);font-weight:750}
+#kcMsg[data-level=error],#kcWarn,.kc .kc-bad{color:var(--warning);font-weight:700}
+#kcPicker{margin-top:16px;display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.kc .kc-choice{text-align:left;width:100%;flex-wrap:wrap}
+.kc .kc-choice small{display:block;color:var(--muted)}
+#kcClear,.kc .kc-delete,.kc .kc-other,.kc .kc-quiet{border:0;background:none;font-size:13px;padding:6px 0;color:var(--muted)}
+.kc .kc-delete{color:var(--danger);min-height:38px;padding:5px}
+.kc .kc-other{color:var(--accent);margin-inline-start:10px}
+#kcCount{color:var(--muted);font-size:14px;letter-spacing:0}
+.kc .kc-empty{text-align:center;color:var(--muted);padding:40px 6px 28px;display:grid;gap:5px}
+.kc .kc-empty b{color:var(--text);font-size:17px}
+.kc .kc-row{border-top:1px solid var(--line);margin-top:14px;padding-top:17px}
+.kc .kc-product{align-items:flex-start}
+.kc .kc-title{font-size:16px;font-weight:800}
+.kc .kc-meta{font-size:13px;color:var(--muted);margin-top:4px}
+.kc .kc-sum{font-size:17px;font-weight:850;color:var(--accent);font-variant-numeric:tabular-nums;flex-shrink:0;max-width:48%}
+.kc .kc-controls{margin-top:12px;gap:9px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.kc .kc-step{gap:4px}
+.kc .kc-step input{width:62px;min-height:38px;height:38px;padding:4px;text-align:center;border-radius:9px;appearance:textfield}
+.kc .kc-step input::-webkit-inner-spin-button,.kc .kc-step input::-webkit-outer-spin-button{appearance:none;margin:0}
+.kc .kc-step button{height:38px;min-width:38px;padding:0;font-size:19px;border-radius:10px}
+.kc .kc-summary{position:sticky;top:0}
+.kc .kc-summary h2{margin-bottom:21px}
+.kc .kc-total-line{color:var(--muted);padding:6px 0}
+.kc .kc-total-line b{color:var(--text);font-size:16px}
+.kc .kc-total{margin:13px 0 8px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.kc .kc-total strong{display:block;margin-top:4px;font-variant-numeric:tabular-nums;font-size:clamp(24px,2.25vw,35px);font-weight:860;letter-spacing:-1px;line-height:1.2;color:var(--text)}
+.kc .kc-summary p,#kcWarn{font-size:13px;padding:12px 0;line-height:1.55;margin:0}
+.kc .kc-summary p{color:var(--muted)}
+.kc .kc-summary button{margin-top:10px;width:100%}
+@media(max-width:1130px),(max-height:585px){.kc{grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}.kc .kc-summary{position:static}.kc .kc-col{gap:12px}}
+@media(max-width:600px){.kc{padding:11px 10px 50px}.kc .kc-panel{padding:15px 13px;border-radius:17px}.kc .kc-head,.kc form{gap:8px}.kc .kc-scan .kc-primary{padding:10px 13px}.kc .kc-title,.kc .kc-sum{font-size:15px}.kc .kc-qtyprice{order:3;width:100%;font-size:13px}.kc .kc-chip{font-size:11px;padding:6px 8px}.kc h2{font-size:18px}.kc input{padding:10px}}

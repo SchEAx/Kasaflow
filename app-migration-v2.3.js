@@ -2,12 +2,13 @@ const MIGRATION_TEST_MODE = true;
 const MIGRATION_API_BASE = "https://api.scheax.com.tr/migration-test";
 const MIGRATION_TOKEN_KEY = "garage_migration_test_jwt_v1";
 
-const KASAFLOW_APP_VERSION = "2.3.21";
+const KASAFLOW_APP_VERSION = "2.3.22";
 const KASAFLOW_VERSION_KEY = "kasaflow_app_version";
 
 
 const VIEWS = {
   "hizli-kayit": { title: "Hızlı Kayıt", kind: "vehicle", tab: "hizliKayit" },
+  "barkod-sepeti": { title: "Barkod Sepeti", kind: "cart" },
   "detayli-kayit": { title: "Detaylı Kayıt", kind: "vehicle", tab: "kayit" },
   kayitlar: { title: "Kayıtlar", kind: "vehicle", tab: "liste" },
   "montaj-kontrol": { title: "Montaj Kontrol", kind: "vehicle", tab: "kontrol" },
@@ -20,9 +21,9 @@ const VIEWS = {
 };
 const THEMES = new Set(["pembe-seker", "sakiz", "lavanta", "tropik", "mandalina", "gece-pembe"]);
 const ALL_VIEW_KEYS = Object.keys(VIEWS);
-const DEFAULT_STAFF_VIEWS = ALL_VIEW_KEYS.filter((key) => key !== "ayarlar");
-const VEHICLE_URL = "/modules/kasaflow-module.html?mode=vehicle&embed=kasa&v=2.3.21";
-const PAYROLL_URL = "/modules/kasaflow-module.html?mode=payroll&embed=kasa&v=2.3.21";
+const DEFAULT_STAFF_VIEWS = ALL_VIEW_KEYS.filter((key) => key !== "ayarlar" && key !== "barkod-sepeti");
+const VEHICLE_URL = "/modules/kasaflow-module.html?mode=vehicle&embed=kasa&v=2.3.22";
+const PAYROLL_URL = "/modules/kasaflow-module.html?mode=payroll&embed=kasa&v=2.3.22";
 
 const frame = document.getElementById("moduleFrame");
 const viewport = document.getElementById("moduleViewport");
@@ -58,6 +59,7 @@ async function apiFetch(path, options = {}) {
   if (options.body !== undefined && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
   const response = await fetch(MIGRATION_API_BASE + path, {
     method,
+    signal: options.signal,
     headers,
     body: options.body === undefined ? undefined : (typeof options.body === "string" ? options.body : JSON.stringify(options.body)),
     cache: "no-store"
@@ -69,7 +71,7 @@ async function apiFetch(path, options = {}) {
     setMigrationToken("");
     if (typeof showLogin === "function") showLogin("Oturum süresi doldu. Tekrar giriş yap.");
   }
-  if (!response.ok || payload?.status === "error") throw new Error(payload?.message || `API hatası (${response.status})`);
+  if (!response.ok || payload?.status === "error") throw Object.assign(new Error(payload?.message || `API hatası (${response.status})`), {status:response.status});
   return payload;
 }
 
@@ -226,6 +228,10 @@ async function loadGlobalProfile() {
 }
 
 function showLogin(message = "") {
+  appStarted = false;
+  currentProfile = null;
+  window.KasaCart?.reset();
+  if (frame.dataset.kind) {frame.src="about:blank";frame.dataset.kind="";}
   document.getElementById("globalLoginOverlay").classList.remove("hidden");
   document.getElementById("globalAppShell").classList.add("auth-locked");
   document.getElementById("globalLoginError").textContent = message;
@@ -247,6 +253,7 @@ function enterApp(profile) {
     const savedView = localStorage.getItem("kasaflow_active_view");
     const wantedView = VIEWS[hashView] ? hashView : (VIEWS[savedView] ? savedView : "hizli-kayit");
     openView(canOpenView(wantedView) ? wantedView : firstAllowedView(), false);
+    window.KasaCart?.enter();
   }
 }
 async function initializeAuth() {
@@ -613,7 +620,11 @@ function openView(key, pushState = true) {
   setActiveButton(activeView);
   const isSettings = view.kind === "settings";
   const isSurvey = view.kind === "survey";
-  viewport.classList.toggle("hidden", isSettings || isSurvey);
+  const isCart = view.kind === "cart";
+  viewport.classList.toggle("hidden", isSettings || isSurvey || isCart);
+  document.getElementById("cartView").classList.toggle("hidden", !isCart);
+  document.getElementById("kfMigrationTag").classList.toggle("hidden", isCart);
+  if(isCart) window.KasaCart?.visible();
   settingsView.classList.toggle("hidden", !isSettings);
   surveyView?.classList.toggle("hidden", !isSurvey);
   document.getElementById("refreshViewButton").classList.toggle("hidden", isSettings);
@@ -657,6 +668,7 @@ frame.addEventListener("load", () => {
 });
 
 document.getElementById("refreshViewButton").addEventListener("click", () => {
+  if (activeView === "barkod-sepeti") return window.KasaCart?.refresh();
   if (activeView === "anket") {
     loadCustomerSurveyStats();
     return;
@@ -696,7 +708,7 @@ async function closeVisiblePayrollNotifications() {
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || !event.data) return;
   if (event.data.type === "kasaflow:ready") sendVehicleTab();
-  if (event.data.type === "kasaflow:vehicle-tab") {
+  if (event.data.type === "kasaflow:vehicle-tab" && VIEWS[activeView]?.kind === "vehicle" && event.source===frame.contentWindow) {
     const requestedTab = String(event.data.tab || "");
     const matchingView = ALL_VIEW_KEYS.find((key) => VIEWS[key]?.kind === "vehicle" && VIEWS[key]?.tab === requestedTab);
     if (matchingView && canOpenView(matchingView)) {
@@ -780,4 +792,4 @@ window.addEventListener("load", () => { cleanupLegacyKasaFlowCaches(); initKasaF
 
 applyTheme(localStorage.getItem("kasaflow_theme") || "pembe-seker", { save: false, notify: false });
 window.KasaFlow = { openView, applyTheme, showToast, canOpenView };
-initializeAuth();
+window.addEventListener("DOMContentLoaded", initializeAuth, {once:true});
